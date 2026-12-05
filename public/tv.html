@@ -4,21 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Naughty List · Leaderboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
+<body class="tvbody">
+<div class="band"></div>
 <main class="tv">
-  <section>
-    <h1 class="brand">Top of the Naughty <em>List</em> <span class="mode hidden" id="mode">points per hour</span></h1>
+  <section class="tv-main">
+    <h1 class="brand">Top of the <em>Naughty List</em> <span class="mode hidden" id="mode">points per hour</span></h1>
     <div class="sub" id="sub">Scan the code to join</div>
     <div class="board" id="board"></div>
   </section>
   <aside class="side">
-    <div class="qr"><img id="qr" src="/qr.svg" alt="QR code to join"></div>
-    <div class="scan">Scan to play<small id="url"></small></div>
+    <div class="qr"><div class="qr-in"><img id="qr" src="/qr.svg" alt="QR code to join"><div class="scan">Scan to play<small id="url"></small></div></div></div>
     <div class="feed" id="feed"></div>
   </aside>
 </main>
+<div class="band"></div>
 <div class="offline hidden" id="offline">Reconnecting…</div>
 <script src="/socket.io/socket.io.js"></script>
 <script>
@@ -34,7 +38,7 @@
     const perHour = b.rankMode === 'perHour';
     $('mode').classList.toggle('hidden', !perHour);
     $('sub').textContent = `${b.playerCount} ${b.playerCount === 1 ? 'elf' : 'elves'} playing · scan the code to join`;
-    const medals = ['👑', '2', '3', '4', '5'];
+    const medals = ['1', '2', '3', '4', '5'];
     $('board').innerHTML = b.top.length
       ? b.top.map((r, i) => `
         <div class="row ${i === 0 ? 'first' : ''} ${r.active ? '' : 'left'}">

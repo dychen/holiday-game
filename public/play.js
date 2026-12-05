@@ -34,7 +34,7 @@
   function setWordShown(v) {
     wordShown = v;
     $('word').classList.toggle('blur', !v);
-    $('revealBtn').textContent = v ? 'Hide word' : 'Tap to reveal (keep it hidden!)';
+    $('revealBtn').textContent = v ? 'Hide word' : 'Tap to peek (keep it secret!)';
   }
 
   function render(view) {

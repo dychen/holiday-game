@@ -4,9 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Naughty List · Host</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+<div class="page">
+<div class="band"></div>
 <main class="phone host">
   <header><h1 class="brand">Host <em>controls</em></h1></header>
 
@@ -15,7 +20,7 @@
     <p style="color:var(--muted)">It's printed in the server log when the game starts (or set with HOST_KEY).</p>
     <form id="loginForm">
       <input class="field" id="key" autocomplete="off" autocapitalize="off" placeholder="host key">
-      <button class="btn btn-red">Unlock</button>
+      <button class="btn btn-gold">Unlock</button>
     </form>
   </section>
 
@@ -40,9 +45,11 @@
         <button class="btn btn-red" id="resetYes">Yes, wipe it</button>
       </div>
     </div>
-    <a class="link" href="/tv" target="_blank" style="text-align:center">Open TV leaderboard ↗</a>
+    <a class="link" href="/tv" target="_blank" style="text-align:center;margin:0 auto">Open TV leaderboard ↗</a>
   </section>
 </main>
+<div class="band red"></div>
+</div>
 <div class="toast hidden" id="toast"></div>
 <script src="/socket.io/socket.io.js"></script>
 <script>

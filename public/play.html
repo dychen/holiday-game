@@ -3,14 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f2a1d">
+<meta name="theme-color" content="#c3202f">
 <title>Naughty List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+<div class="page">
+<div class="band"></div>
 <main class="phone">
   <header>
-    <h1 class="brand">Naughty <em>List</em></h1>
+    <h1 class="brand">Naughty<br><em>List</em></h1>
     <span class="pill hidden" id="score"></span>
   </header>
 
@@ -19,8 +24,8 @@
     <div class="card">
       <h2>Join the game</h2>
       <form id="joinForm">
-        <input class="field" id="nameInput" maxlength="24" autocomplete="nickname" placeholder="Your name (as people know you)" required>
-        <button class="btn btn-red" type="submit">Get my secret job</button>
+        <input class="field" id="nameInput" maxlength="24" autocomplete="nickname" placeholder="Your name" required>
+        <button class="btn btn-gold" type="submit">Get my secret job</button>
       </form>
     </div>
     <ol class="rules">
@@ -45,7 +50,7 @@
     <div class="card">
       <div class="big">You've left the game.</div>
       <p style="color:var(--muted)">Your points still count on the leaderboard.</p>
-      <button class="btn btn-red" id="rejoinBtn">Jump back in</button>
+      <button class="btn btn-gold" id="rejoinBtn">Jump back in</button>
     </div>
   </section>
 
@@ -60,15 +65,17 @@
       <button class="reveal" id="revealBtn">Tap to reveal (keep it hidden!)</button>
     </div>
 
-    <button class="btn btn-gold" id="gotMeBtn">😱 You got me</button>
+    <button class="btn btn-gold" id="gotMeBtn">You got me</button>
     <p class="hint">Tap this when <b>you</b> say someone's secret word.</p>
 
-    <button class="btn btn-red" id="naughtyBtn">🕵️ Naughty!</button>
+    <button class="btn btn-green" id="naughtyBtn">Naughty!</button>
     <p class="hint" id="naughtyHint">Name who you think is hunting you. Right +1 (stolen), wrong −1.</p>
   </section>
 
   <button class="link hidden" id="leaveBtn">I'm heading home (leave game)</button>
 </main>
+<div class="band red"></div>
+</div>
 
 <!-- Confirm "you got me" -->
 <div class="sheet-bg hidden" id="gotMeSheet">
@@ -76,7 +83,7 @@
     <h2>Did you just say a secret word?</h2>
     <p>Whoever was hunting you gets a point and a new target. You'll get a fresh job too.</p>
     <button class="btn btn-gold" id="gotMeConfirm">Yes, they got me</button>
-    <button class="btn btn-ghost" style="color:var(--ink);border-color:#ddd" data-close>Cancel</button>
+    <button class="btn btn-ghost" data-close>Cancel</button>
   </div>
 </div>
 
@@ -86,7 +93,7 @@
     <h2>Who's hunting you?</h2>
     <p>Right: you steal a point. Wrong: you lose one.</p>
     <div class="suspects" id="suspects"></div>
-    <button class="btn btn-ghost" style="color:var(--ink);border-color:#ddd" data-close>Cancel</button>
+    <button class="btn btn-ghost" data-close>Cancel</button>
   </div>
 </div>
 
@@ -96,7 +103,7 @@
     <h2>Leave the game?</h2>
     <p>Whoever's hunting you gets a new target. Your points stay on the board, and you can rejoin later.</p>
     <button class="btn btn-red" id="leaveConfirm">Leave</button>
-    <button class="btn btn-ghost" style="color:var(--ink);border-color:#ddd" data-close>Stay</button>
+    <button class="btn btn-ghost" data-close>Stay</button>
   </div>
 </div>
 
