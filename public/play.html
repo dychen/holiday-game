@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a1d">
+<title>Naughty List</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main class="phone">
+  <header>
+    <h1 class="brand">Naughty <em>List</em></h1>
+    <span class="pill hidden" id="score"></span>
+  </header>
+
+  <!-- Join -->
+  <section id="joinView" class="hidden">
+    <div class="card">
+      <h2>Join the game</h2>
+      <form id="joinForm">
+        <input class="field" id="nameInput" maxlength="24" autocomplete="nickname" placeholder="Your name (as people know you)" required>
+        <button class="btn btn-red" type="submit">Get my secret job</button>
+      </form>
+    </div>
+    <ol class="rules">
+      <li>You get a <b>target</b> and a <b>secret word</b>.</li>
+      <li>Get your target to say the word in normal conversation.</li>
+      <li>When someone gets <i>you</i>, tap <b>You got me</b>. Be a good sport!</li>
+      <li>Think you know who's hunting you? Tap <b>Naughty!</b> Right: steal a point. Wrong: lose one.</li>
+    </ol>
+  </section>
+
+  <!-- Waiting for a second player -->
+  <section id="waitView" class="hidden">
+    <div class="card">
+      <div class="label">Hang tight</div>
+      <div class="big">Waiting for one more guest to join…</div>
+      <p class="hint" style="color:var(--muted)">Your first target shows up the moment someone else scans in.</p>
+    </div>
+  </section>
+
+  <!-- Left the game -->
+  <section id="leftView" class="hidden">
+    <div class="card">
+      <div class="big">You've left the game.</div>
+      <p style="color:var(--muted)">Your points still count on the leaderboard.</p>
+      <button class="btn btn-red" id="rejoinBtn">Jump back in</button>
+    </div>
+  </section>
+
+  <!-- Playing -->
+  <section id="playView" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+    <div class="card" id="jobCard">
+      <div class="label">Your target</div>
+      <div class="big" id="target"></div>
+      <div class="divider"></div>
+      <div class="label">Get them to say</div>
+      <div class="big word blur" id="word"></div>
+      <button class="reveal" id="revealBtn">Tap to reveal (keep it hidden!)</button>
+    </div>
+
+    <button class="btn btn-gold" id="gotMeBtn">😱 You got me</button>
+    <p class="hint">Tap this when <b>you</b> say someone's secret word.</p>
+
+    <button class="btn btn-red" id="naughtyBtn">🕵️ Naughty!</button>
+    <p class="hint" id="naughtyHint">Name who you think is hunting you. Right +1 (stolen), wrong −1.</p>
+  </section>
+
+  <button class="link hidden" id="leaveBtn">I'm heading home (leave game)</button>
+</main>
+
+<!-- Confirm "you got me" -->
+<div class="sheet-bg hidden" id="gotMeSheet">
+  <div class="sheet">
+    <h2>Did you just say a secret word?</h2>
+    <p>Whoever was hunting you gets a point and a new target. You'll get a fresh job too.</p>
+    <button class="btn btn-gold" id="gotMeConfirm">Yes, they got me</button>
+    <button class="btn btn-ghost" style="color:var(--ink);border-color:#ddd" data-close>Cancel</button>
+  </div>
+</div>
+
+<!-- Pick a suspect -->
+<div class="sheet-bg hidden" id="naughtySheet">
+  <div class="sheet">
+    <h2>Who's hunting you?</h2>
+    <p>Right: you steal a point. Wrong: you lose one.</p>
+    <div class="suspects" id="suspects"></div>
+    <button class="btn btn-ghost" style="color:var(--ink);border-color:#ddd" data-close>Cancel</button>
+  </div>
+</div>
+
+<!-- Confirm leave -->
+<div class="sheet-bg hidden" id="leaveSheet">
+  <div class="sheet">
+    <h2>Leave the game?</h2>
+    <p>Whoever's hunting you gets a new target. Your points stay on the board, and you can rejoin later.</p>
+    <button class="btn btn-red" id="leaveConfirm">Leave</button>
+    <button class="btn btn-ghost" style="color:var(--ink);border-color:#ddd" data-close>Stay</button>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+<div class="offline hidden" id="offline">Reconnecting…</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/static/play.js"></script>
+</body>
+</html>

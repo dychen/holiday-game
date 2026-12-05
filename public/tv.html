@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naughty List · Leaderboard</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main class="tv">
+  <section>
+    <h1 class="brand">Top of the Naughty <em>List</em> <span class="mode hidden" id="mode">points per hour</span></h1>
+    <div class="sub" id="sub">Scan the code to join</div>
+    <div class="board" id="board"></div>
+  </section>
+  <aside class="side">
+    <div class="qr"><img id="qr" src="/qr.svg" alt="QR code to join"></div>
+    <div class="scan">Scan to play<small id="url"></small></div>
+    <div class="feed" id="feed"></div>
+  </aside>
+</main>
+<div class="offline hidden" id="offline">Reconnecting…</div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const socket = io({ transports: ['websocket', 'polling'] });
+  socket.on('connect', () => { $('offline').classList.add('hidden'); socket.emit('tv'); });
+  socket.on('disconnect', () => $('offline').classList.remove('hidden'));
+  fetch('/join-url').then((r) => r.json()).then((j) => { $('url').textContent = j.url.replace(/^https?:\/\//, '').replace(/\/$/, ''); });
+
+  socket.on('board', (b) => {
+    const perHour = b.rankMode === 'perHour';
+    $('mode').classList.toggle('hidden', !perHour);
+    $('sub').textContent = `${b.playerCount} ${b.playerCount === 1 ? 'elf' : 'elves'} playing · scan the code to join`;
+    const medals = ['👑', '2', '3', '4', '5'];
+    $('board').innerHTML = b.top.length
+      ? b.top.map((r, i) => `
+        <div class="row ${i === 0 ? 'first' : ''} ${r.active ? '' : 'left'}">
+          <div class="rk">${medals[i]}</div>
+          <div class="nm">${esc(r.name)}</div>
+          <div class="pts">${perHour ? `${r.perHour}<small>/hr</small>` : `${r.points}<small>pt${Math.abs(r.points) === 1 ? '' : 's'}</small>`}</div>
+        </div>`).join('')
+      : '<div class="empty">No one on the list yet. Be the first to scan in!</div>';
+    $('feed').innerHTML = b.events.slice(0, 6).map((e) => `<div>${esc(e.text)}</div>`).join('');
+  });
+  // Refresh the QR now and then in case the host changes networks.
+  setInterval(() => { $('qr').src = '/qr.svg?' + Date.now(); }, 5 * 60_000);
+})();
+</script>
+</body>
+</html>

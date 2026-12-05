@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naughty List · Host</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main class="phone host">
+  <header><h1 class="brand">Host <em>controls</em></h1></header>
+
+  <section id="login" class="card">
+    <h2>Host key</h2>
+    <p style="color:var(--muted)">It's printed in the server log when the game starts (or set with HOST_KEY).</p>
+    <form id="loginForm">
+      <input class="field" id="key" autocomplete="off" autocapitalize="off" placeholder="host key">
+      <button class="btn btn-red">Unlock</button>
+    </form>
+  </section>
+
+  <section id="panel" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+    <div class="card">
+      <div class="label">Rank the TV leaderboard by</div>
+      <div class="seg">
+        <button data-mode="total">Total points</button>
+        <button data-mode="perHour">Points per hour</button>
+      </div>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:0">Points per hour helps late arrivals. Anyone with under 30 minutes of play is counted as 30 minutes, so a quick early point can't top the board.</p>
+    </div>
+    <div class="card">
+      <div class="label" id="count"></div>
+      <table><thead><tr><th>#</th><th>Name</th><th>Pts</th><th>/hr</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+    <div class="card">
+      <div class="label">Danger zone</div>
+      <button class="btn btn-ghost" style="color:var(--red);border-color:var(--red)" id="resetBtn">Start a brand-new game</button>
+      <div id="resetConfirm" class="hidden" style="margin-top:10px">
+        <p style="color:var(--ink)">This wipes every player and score. Sure?</p>
+        <button class="btn btn-red" id="resetYes">Yes, wipe it</button>
+      </div>
+    </div>
+    <a class="link" href="/tv" target="_blank" style="text-align:center">Open TV leaderboard ↗</a>
+  </section>
+</main>
+<div class="toast hidden" id="toast"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const KEY = 'naughty-list-host-key';
+  const socket = io({ transports: ['websocket', 'polling'] });
+  const toast = (m, bad) => { const t = $('toast'); t.textContent = m; t.classList.toggle('bad', !!bad); t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 3000); };
+  const emit = (ev, p = {}) => new Promise((r) => socket.emit(ev, p, r));
+
+  async function auth(key) {
+    const res = await emit('host:auth', { key });
+    if (!res.ok) { toast(res.error, true); localStorage.removeItem(KEY); return; }
+    localStorage.setItem(KEY, key);
+    $('login').classList.add('hidden');
+    $('panel').classList.remove('hidden');
+  }
+  socket.on('connect', () => { const k = localStorage.getItem(KEY); if (k) auth(k); });
+  $('loginForm').addEventListener('submit', (e) => { e.preventDefault(); auth($('key').value.trim()); });
+
+  socket.on('host:state', (s) => {
+    document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === s.rankMode));
+    const active = s.players.filter((p) => p.active).length;
+    $('count').textContent = `${active} playing · ${s.players.length - active} left`;
+    $('rows').innerHTML = s.players.map((p) => `
+      <tr style="${p.active ? '' : 'opacity:.5'}">
+        <td>${p.rank}</td><td>${esc(p.name)}</td><td>${p.points}</td><td>${p.perHour}</td>
+        <td>${p.active ? `<button data-remove="${p.id}" data-name="${esc(p.name)}">Remove</button>` : 'left'}</td>
+      </tr>`).join('');
+  });
+  document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', async () => {
+    const res = await emit('host:mode', { mode: b.dataset.mode });
+    if (!res.ok) toast(res.error, true);
+  }));
+  $('rows').addEventListener('click', async (e) => {
+    const id = e.target.dataset.remove;
+    if (!id) return;
+    const res = await emit('host:remove', { id });
+    toast(res.ok ? `${e.target.dataset.name} removed from the chain` : res.error, !res.ok);
+  });
+  $('resetBtn').addEventListener('click', () => $('resetConfirm').classList.toggle('hidden'));
+  $('resetYes').addEventListener('click', async () => {
+    const res = await emit('host:reset');
+    $('resetConfirm').classList.add('hidden');
+    toast(res.ok ? 'New game started' : res.error, !res.ok);
+  });
+})();
+</script>
+</body>
+</html>

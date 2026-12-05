@@ -1,0 +1,20 @@
+// Everyday-ish holiday words: common enough to slip into small talk,
+// specific enough that saying one is a "gotcha".
+module.exports = [
+  'fruitcake', 'reindeer', 'tinsel', 'eggnog', 'mistletoe', 'snowflake',
+  'gingerbread', 'candy cane', 'stocking', 'sleigh', 'chimney', 'ornament',
+  'wreath', 'snowman', 'cocoa', 'marshmallow', 'cinnamon', 'peppermint',
+  'nutmeg', 'pinecone', 'icicle', 'mittens', 'scarf', 'sweater', 'fireplace',
+  'blanket', 'cookie', 'pie', 'turkey', 'ham', 'leftovers', 'sprinkles',
+  'frosting', 'wrapping paper', 'ribbon', 'bow', 'gift card', 'receipt',
+  'batteries', 'airport', 'traffic', 'weather', 'snow', 'slippers', 'pajamas',
+  'resolution', 'vacation', 'family', 'cousin', 'grandma', 'neighbor',
+  'playlist', 'karaoke', 'movie', 'sequel', 'carol', 'bells', 'jingle',
+  'lights', 'extension cord', 'ladder', 'shopping', 'mall', 'parking',
+  'budget', 'calendar', 'midnight', 'countdown', 'champagne', 'toast',
+  'cheese', 'crackers', 'dessert', 'recipe', 'oven', 'dishwasher', 'napkin',
+  'candle', 'pine', 'elf', 'north pole', 'naughty', 'nice', 'list',
+  'workshop', 'chocolate', 'nuts', 'punch', 'glitter', 'tape', 'scissors',
+  'boots', 'coat', 'hat', 'hot tub', 'ski', 'sledding', 'skating', 'gym',
+  'diet', 'nap', 'puppy', 'cat', 'hangover', 'brunch', 'coffee', 'tea',
+];
