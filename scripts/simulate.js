@@ -5,7 +5,7 @@
 //   node scripts/simulate.js --url http://localhost:3000 --guests 60 --minutes 2
 //
 // Bots trickle in, randomly "get got" and make accusations, and a few leave and
-// come back. Open /tv while it runs to watch the leaderboard move. At the end it
+// come back, and leave at the end (pass --stay to keep them). Open /tv while it runs to watch the leaderboard move. At the end it
 // prints round-trip latency, error counts, and the server's chain health check.
 const { io } = require('socket.io-client');
 
@@ -60,6 +60,7 @@ async function bot(i, endAt) {
       await call(sock, 'leave'); stats.leave++;
     }
   }
+  if (!args.stay) await call(sock, 'leave'); // don't leave ghost players in the chain
   sock.close();
 }
 
