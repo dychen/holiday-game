@@ -11,6 +11,8 @@ One Node server runs everything. The pieces:
 | `/`     | Guests' phones | Join with a name, see your target and secret word, **You got me**, **Naughty!** |
 | `/tv`   | The TV         | Top five, a big QR code to join, and a live feed of what's happening |
 | `/host` | You            | Switch between total points and points per hour, remove guests, start a new game |
+| `/scores` | The TV       | A separate, hand-kept leaderboard showing everyone's score (no Naughty List involved) |
+| `/scores/admin` | You    | Add a name and score (same name replaces the score), +/− buttons, remove, set the TV title, clear |
 
 All state updates live over WebSockets (Socket.IO), so phones and the TV change within milliseconds.
 
@@ -29,7 +31,7 @@ Set `HOST_KEY=something` to choose the host key yourself.
 | `PORT`       | `3000`          | HTTP port                                                |
 | `PUBLIC_URL` | (auto)          | URL in the QR code, e.g. `https://naughty.up.railway.app` |
 | `HOST_KEY`   | random, saved   | Unlocks `/host`                                          |
-| `DATA_DIR`   | `./data`        | Where `state.json` is saved, so a restart keeps the game |
+| `DATA_DIR`   | `./data`        | Where `state.json` (game) and `scores.json` (`/scores` board) are saved |
 
 ## Rules as implemented
 

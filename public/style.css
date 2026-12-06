@@ -102,3 +102,22 @@ body.tvbody { background-size: 14px 16px; height: 100vh; overflow: hidden; displ
 .seg button { padding: 14px; border-radius: 999px; background: #efe1bf; font-weight: 700; font-size: 16px; color: var(--ink); border: 3px solid transparent; }
 .seg button.on { background: var(--green); color: var(--cream); border-color: var(--green-ink); }
 .tvbody .band { height: 4.5vh; background-size: auto 100%; }
+
+/* ---------- standalone scoreboard (/scores) ---------- */
+.sb { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 3.5vh 4vw; }
+.sb h1 { font-size: 7vh; text-shadow: .7vh .7vh 0 var(--red-dark); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
+.sb-board { flex: 1; min-height: 0; margin-top: 3vh; display: grid; grid-auto-flow: column; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--per-col, 5), var(--rh, 9vh)); gap: var(--gap, 2vh) 2.4vw; align-content: start; }
+.sb-board:has(> .sb-row:only-child), .sb-board:has(> .empty) { grid-auto-flow: row; }
+.sb-board[style*="--cols: 1"] { max-width: 1100px; width: 100%; margin-left: auto; margin-right: auto; }
+.sb-row { --s: var(--rh, 9vh); display: flex; align-items: center; gap: calc(var(--s) * .3); background: var(--cream); color: var(--ink); border-radius: 999px; padding: 0 calc(var(--s) * .45) 0 calc(var(--s) * .1); box-shadow: 0 calc(var(--s) * .08) 0 rgba(0,0,0,.25); min-width: 0; }
+.sb-row .rk { width: calc(var(--s) * .8); height: calc(var(--s) * .8); flex: none; border-radius: 50%; background: #fffaf0; color: var(--red); border: calc(var(--s) * .05) dashed var(--green); font-family: var(--chunky); font-size: calc(var(--s) * .36); display: flex; align-items: center; justify-content: center; }
+.sb-row .nm { flex: 1; min-width: 0; font-weight: 700; font-size: calc(var(--s) * .48); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-row .pts { font-family: var(--chunky); font-size: calc(var(--s) * .48); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sb-row.gold { background: var(--gold); color: var(--gold-ink); }
+.sb-row.gold .rk { border-color: var(--gold-ink); color: var(--gold-ink); }
+.sb-row.silver .rk, .sb-row.bronze .rk { background: var(--green); color: var(--cream); border-color: var(--cream); }
+.sb-row.bronze .rk { background: var(--red); }
+.sb .empty { text-align: center; }
+.host .namebtn { background: none; border: 0; padding: 0; color: var(--ink); font-size: 15px; font-weight: 700; text-decoration: underline dotted; text-align: left; }
+.host .step { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid var(--green); color: var(--green); font-size: 17px; line-height: 1; }
+.host .sc { display: inline-block; min-width: 34px; text-align: center; }

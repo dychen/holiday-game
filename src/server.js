@@ -8,6 +8,7 @@ const express = require('express');
 const { Server } = require('socket.io');
 const QRCode = require('qrcode');
 const { Game, GameError } = require('./game');
+const { Scoreboard, ScoreError } = require('./scoreboard');
 
 function lanAddress() {
   for (const list of Object.values(os.networkInterfaces())) {
@@ -25,6 +26,7 @@ function createServer({
   game: injectedGame,
 } = {}) {
   const stateFile = path.join(dataDir, 'state.json');
+  const scoresFile = path.join(dataDir, 'scores.json');
   let game = injectedGame;
   let savedHostKey = '';
   if (!game) {
@@ -38,6 +40,27 @@ function createServer({
     game = new Game({ state: state && state.game });
   }
   hostKey = hostKey || savedHostKey || crypto.randomBytes(3).toString('hex');
+
+  // The standalone scoreboard (/scores) has its own file so it never mixes with the game.
+  let scoresState;
+  if (persist && fs.existsSync(scoresFile)) {
+    try { scoresState = JSON.parse(fs.readFileSync(scoresFile, 'utf8')); }
+    catch (e) { console.error('Could not read saved scores, starting fresh:', e.message); }
+  }
+  const scoreboard = new Scoreboard({ state: scoresState });
+  let scoresTimer = null;
+  function writeScoresNow() {
+    clearTimeout(scoresTimer);
+    scoresTimer = null;
+    fs.mkdirSync(dataDir, { recursive: true });
+    const tmp = scoresFile + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(scoreboard));
+    fs.renameSync(tmp, scoresFile);
+  }
+  function saveScores() {
+    if (!persist || scoresTimer) return;
+    scoresTimer = setTimeout(writeScoresNow, 300);
+  }
 
   // ---------- persistence (debounced, atomic) ----------
   let saveTimer = null;
@@ -72,6 +95,8 @@ function createServer({
   app.get('/', (req, res) => res.sendFile(path.join(pub, 'play.html')));
   app.get('/tv', (req, res) => res.sendFile(path.join(pub, 'tv.html')));
   app.get('/host', (req, res) => res.sendFile(path.join(pub, 'host.html')));
+  app.get('/scores', (req, res) => res.sendFile(path.join(pub, 'scores.html')));
+  app.get('/scores/admin', (req, res) => res.sendFile(path.join(pub, 'scores-admin.html')));
   app.use('/static', express.static(pub, { maxAge: '1h' }));
   app.get('/healthz', (req, res) => {
     let chain = 'ok';
@@ -131,9 +156,43 @@ function createServer({
     };
   }
 
+  function scoresChanged() {
+    saveScores();
+    io.to('scores').emit('scores', scoreboard.publicState());
+  }
+  function scoresHandler(socket, needsAuth, fn) {
+    return (payload, ack) => {
+      if (typeof payload === 'function') { ack = payload; payload = {}; }
+      try {
+        if (needsAuth && !socket.data.scoresAdmin) throw new ScoreError('Admin only');
+        const result = fn(payload || {}) || {};
+        if (needsAuth) scoresChanged();
+        if (typeof ack === 'function') ack({ ok: true, ...result });
+      } catch (e) {
+        if (!(e instanceof ScoreError)) console.error(e);
+        if (typeof ack === 'function') ack({ ok: false, error: e instanceof ScoreError ? e.message : 'Something went wrong' });
+      }
+    };
+  }
+
   io.on('connection', (socket) => {
     let me = null; // player id bound to this socket
     let isHost = false;
+
+    // ---------- standalone scoreboard ----------
+    socket.on('scores:watch', () => { socket.join('scores'); socket.emit('scores', scoreboard.publicState()); });
+    socket.on('scores:auth', scoresHandler(socket, false, ({ key }) => {
+      if (String(key || '').trim() !== hostKey) throw new ScoreError('Wrong host key');
+      socket.data.scoresAdmin = true;
+      socket.join('scores');
+      socket.emit('scores', scoreboard.publicState());
+    }));
+    socket.on('scores:set', scoresHandler(socket, true, ({ name, score }) => ({ entry: scoreboard.set(name, score) })));
+    socket.on('scores:add', scoresHandler(socket, true, ({ name, delta }) => ({ entry: scoreboard.add(name, delta) })));
+    socket.on('scores:rename', scoresHandler(socket, true, ({ name, newName }) => { scoreboard.rename(name, newName); }));
+    socket.on('scores:remove', scoresHandler(socket, true, ({ name }) => { scoreboard.remove(name); }));
+    socket.on('scores:title', scoresHandler(socket, true, ({ title }) => { scoreboard.setTitle(title); }));
+    socket.on('scores:reset', scoresHandler(socket, true, () => { scoreboard.reset(); }));
 
     function bind(p) {
       if (me) socket.leave(`p:${me}`);
@@ -179,7 +238,7 @@ function createServer({
   });
 
   return {
-    app, io, server, game, hostKey,
+    app, io, server, game, scoreboard, hostKey,
     listen() {
       return new Promise((resolve) => server.listen(port, () => resolve(server.address().port)));
     },
@@ -187,6 +246,7 @@ function createServer({
       clearInterval(tick);
       clearTimeout(pending);
       if (saveTimer) writeNow();
+      if (scoresTimer) writeScoresNow();
       io.close();
       return new Promise((r) => server.close(() => r()));
     },
@@ -202,7 +262,8 @@ if (require.main === module) {
     console.log(`\n🎄 Naughty List is running`);
     console.log(`   Guests (phones): ${base}/`);
     console.log(`   TV leaderboard:  ${base}/tv`);
-    console.log(`   Host controls:   ${base}/host   (host key: ${s.hostKey})\n`);
+    console.log(`   Host controls:   ${base}/host   (host key: ${s.hostKey})`);
+    console.log(`   Scoreboard:      ${base}/scores   (edit at ${base}/scores/admin with the same key)\n`);
   });
   const shutdown = () => s.close().then(() => process.exit(0));
   process.on('SIGTERM', shutdown);

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leaderboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="tvbody">
+<div class="band"></div>
+<main class="sb">
+  <h1 class="brand" id="title">Leaderboard</h1>
+  <div class="sb-board" id="board"></div>
+</main>
+<div class="band"></div>
+<div class="offline hidden" id="offline">Reconnecting…</div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (n) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const socket = io({ transports: ['websocket', 'polling'] });
+  socket.on('connect', () => { $('offline').classList.add('hidden'); socket.emit('scores:watch'); });
+  socket.on('disconnect', () => $('offline').classList.remove('hidden'));
+
+  let last = new Map(); // name -> score, to pulse rows that changed
+  let first = true;
+  let rows = [];
+
+  // Fit everyone on screen: more people means more columns and shorter rows.
+  function layout() {
+    const n = rows.length;
+    const board = $('board');
+    const cols = n <= 7 ? 1 : n <= 16 ? 2 : n <= 33 ? 3 : 4;
+    const perCol = Math.max(Math.ceil(n / cols), 5);
+    const h = board.clientHeight;
+    const gap = Math.min(h * 0.022, 18);
+    const rh = Math.min((h - gap * (perCol - 1)) / perCol, window.innerHeight * 0.12);
+    board.style.setProperty('--cols', cols);
+    board.style.setProperty('--per-col', perCol);
+    board.style.setProperty('--rh', `${Math.max(rh, 22)}px`);
+    board.style.setProperty('--gap', `${gap}px`);
+  }
+  window.addEventListener('resize', layout);
+
+  socket.on('scores', (s) => {
+    document.title = s.title;
+    $('title').textContent = s.title;
+    rows = s.rows;
+    $('board').innerHTML = rows.length
+      ? rows.map((r) => {
+        const changed = !first && last.get(r.name) !== r.score;
+        const cls = ['sb-row', r.rank === 1 ? 'gold' : '', r.rank === 2 ? 'silver' : '', r.rank === 3 ? 'bronze' : '', changed ? 'pulse' : ''].join(' ');
+        return `<div class="${cls}"><div class="rk">${r.rank}</div><div class="nm">${esc(r.name)}</div><div class="pts">${fmt(r.score)}</div></div>`;
+      }).join('')
+      : '<div class="empty">No scores yet. Check back soon!</div>';
+    last = new Map(rows.map((r) => [r.name, r.score]));
+    first = false;
+    layout();
+  });
+})();
+</script>
+</body>
+</html>

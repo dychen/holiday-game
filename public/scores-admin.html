@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leaderboard · Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="page">
+<div class="band"></div>
+<main class="phone host">
+  <header><h1 class="brand">Leaderboard <em>admin</em></h1></header>
+
+  <section id="login" class="card">
+    <h2>Host key</h2>
+    <p style="color:var(--muted)">Same key as the Naughty List host page.</p>
+    <form id="loginForm">
+      <input class="field" id="key" autocomplete="off" autocapitalize="off" placeholder="host key">
+      <button class="btn btn-gold">Unlock</button>
+    </form>
+  </section>
+
+  <section id="panel" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+    <form class="card" id="setForm">
+      <h2>Add or update</h2>
+      <p style="color:var(--muted);margin:0">Typing a name that's already on the board replaces their score.</p>
+      <label class="label" for="name" style="display:block;margin-top:12px">Name</label>
+      <input class="field" id="name" list="names" autocomplete="off" maxlength="32" placeholder="e.g. Aunt Linda" style="margin-top:4px">
+      <datalist id="names"></datalist>
+      <label class="label" for="score" style="display:block">Score</label>
+      <input class="field" id="score" type="number" inputmode="decimal" step="any" placeholder="0" style="margin-top:4px">
+      <button class="btn btn-green">Save score</button>
+    </form>
+
+    <div class="card">
+      <div class="label" id="count">Board</div>
+      <table><thead><tr><th>#</th><th>Name</th><th>Score</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+      <p id="emptyRows" style="color:var(--muted);margin-bottom:0">No one yet. Add a name above.</p>
+    </div>
+
+    <form class="card" id="titleForm">
+      <div class="label">TV title</div>
+      <input class="field" id="title" maxlength="40" autocomplete="off" style="margin-bottom:10px">
+      <button class="btn btn-gold">Save title</button>
+    </form>
+
+    <div class="card">
+      <div class="label">Danger zone</div>
+      <button class="btn btn-ghost" style="color:var(--red);border-color:var(--red)" id="resetBtn">Clear the whole board</button>
+      <div id="resetConfirm" class="hidden" style="margin-top:10px">
+        <p style="color:var(--ink)">This deletes every name and score on this leaderboard. The Naughty List game isn't touched. Sure?</p>
+        <button class="btn btn-red" id="resetYes">Yes, clear it</button>
+      </div>
+    </div>
+    <a class="link" href="/scores" target="_blank" style="text-align:center;margin:0 auto">Open TV leaderboard ↗</a>
+  </section>
+</main>
+<div class="band red"></div>
+</div>
+<div class="toast hidden" id="toast"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const KEY = 'naughty-list-host-key'; // shared with /host so you only type it once
+  const socket = io({ transports: ['websocket', 'polling'] });
+  let toastTimer;
+  const toast = (m, bad) => { const t = $('toast'); t.textContent = m; t.classList.toggle('bad', !!bad); t.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 3000); };
+  const emit = (ev, p = {}) => new Promise((r) => socket.emit(ev, p, r));
+  let titleTouched = false;
+
+  async function auth(key) {
+    const res = await emit('scores:auth', { key });
+    if (!res.ok) { toast(res.error, true); localStorage.removeItem(KEY); return; }
+    localStorage.setItem(KEY, key);
+    $('login').classList.add('hidden');
+    $('panel').classList.remove('hidden');
+  }
+  socket.on('connect', () => { const k = localStorage.getItem(KEY); if (k) auth(k); });
+  $('loginForm').addEventListener('submit', (e) => { e.preventDefault(); auth($('key').value.trim()); });
+
+  socket.on('scores', (s) => {
+    if (!titleTouched) $('title').value = s.title;
+    $('count').textContent = `${s.rows.length} on the board`;
+    $('emptyRows').classList.toggle('hidden', s.rows.length > 0);
+    $('names').innerHTML = s.rows.map((r) => `<option value="${esc(r.name)}">`).join('');
+    $('rows').innerHTML = s.rows.map((r) => `
+      <tr>
+        <td>${r.rank}</td>
+        <td><button class="namebtn" data-pick="${esc(r.name)}" data-score="${r.score}" title="Edit">${esc(r.name)}</button></td>
+        <td style="white-space:nowrap"><button class="step" data-add="-1" data-name="${esc(r.name)}" aria-label="minus one">−</button><b class="sc">${r.score}</b><button class="step" data-add="1" data-name="${esc(r.name)}" aria-label="plus one">+</button></td>
+        <td><button data-remove="${esc(r.name)}">Remove</button></td>
+      </tr>`).join('');
+  });
+
+  $('setForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = $('name').value.trim();
+    const res = await emit('scores:set', { name, score: $('score').value.trim() });
+    if (!res.ok) return toast(res.error, true);
+    toast(`${res.entry.name}: ${res.entry.score}`);
+    $('name').value = ''; $('score').value = '';
+    $('name').focus();
+  });
+  $('rows').addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.pick !== undefined) {
+      $('name').value = b.dataset.pick; $('score').value = b.dataset.score;
+      $('setForm').scrollIntoView({ behavior: 'smooth' });
+      $('score').focus(); $('score').select();
+    } else if (b.dataset.add) {
+      const res = await emit('scores:add', { name: b.dataset.name, delta: Number(b.dataset.add) });
+      if (!res.ok) toast(res.error, true);
+    } else if (b.dataset.remove) {
+      const res = await emit('scores:remove', { name: b.dataset.remove });
+      toast(res.ok ? `${b.dataset.remove} removed` : res.error, !res.ok);
+    }
+  });
+  $('title').addEventListener('input', () => { titleTouched = true; });
+  $('titleForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const res = await emit('scores:title', { title: $('title').value });
+    if (res.ok) titleTouched = false;
+    toast(res.ok ? 'Title saved' : res.error, !res.ok);
+  });
+  $('resetBtn').addEventListener('click', () => $('resetConfirm').classList.toggle('hidden'));
+  $('resetYes').addEventListener('click', async () => {
+    const res = await emit('scores:reset');
+    $('resetConfirm').classList.add('hidden');
+    toast(res.ok ? 'Board cleared' : res.error, !res.ok);
+  });
+})();
+</script>
+</body>
+</html>
